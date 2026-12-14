@@ -1,0 +1,20 @@
+{
+  "name": "霓虹跑馬燈 Neon Marquee",
+  "short_name": "跑馬燈",
+  "description": "支援 iPhone 與 Android 的跨平台手機跑馬燈，提供霓虹發光特效、定時防休眠常亮、自訂字體匯入匯出與圖案應援功能。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#090b10",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

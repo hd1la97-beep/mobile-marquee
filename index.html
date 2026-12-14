@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="霓虹跑馬燈" />
+  <title>霓虹手機跑馬燈 — iPhone &amp; Android 應援看板</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部即時預覽區 -->
+    <header class="preview-header">
+      <div class="top-bar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <h1>霓虹手機跑馬燈</h1>
+        </div>
+        <div class="top-actions">
+          <button id="btnWakeBadge" class="status-pill" type="button" title="防休眠常亮狀態">
+            <span class="pill-dot"></span>
+            <span id="wakeBadgeText">常亮：關</span>
+          </button>
+          <button id="btnFullscreen" class="btn-primary-sm" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            全螢幕播放
+          </button>
+        </div>
+      </div>
+
+      <div id="previewStage" class="marquee-stage preview-stage" role="region" aria-label="跑馬燈即時預覽">
+        <div class="led-overlay" aria-hidden="true"></div>
+        <div class="marquee-viewport">
+          <div id="previewTrack" class="marquee-track"></div>
+        </div>
+        <div class="preview-overlay-controls">
+          <button id="btnTogglePlay" class="icon-chip" type="button" aria-label="暫停或播放">
+            <span id="playPauseIcon">⏸</span>
+          </button>
+          <button id="btnQuickBg" class="icon-chip" type="button" title="快速切換黑/白背景">
+            ◐ 黑/白底
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 分頁導覽列 -->
+    <nav class="tab-bar" role="tablist" aria-label="功能設定分頁">
+      <button class="tab-btn active" data-tab="content" role="tab" aria-selected="true" type="button">
+        <span>✏️</span>內容與圖案
+      </button>
+      <button class="tab-btn" data-tab="style" role="tab" aria-selected="false" type="button">
+        <span>✨</span>外觀與霓虹
+      </button>
+      <button class="tab-btn" data-tab="fonts" role="tab" aria-selected="false" type="button">
+        <span>🔤</span>字體管理
+      </button>
+      <button class="tab-btn" data-tab="export" role="tab" aria-selected="false" type="button">
+        <span>⚡</span>常亮與匯出
+      </button>
+    </nav>
+
+    <!-- 主控制面板 -->
+    <main class="controls-container">
+      <!-- Tab 1: 內容與圖案 -->
+      <section id="tab-content" class="tab-panel active" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <label for="inputText" class="card-title">跑馬燈文字</label>
+            <button id="btnClearText" class="btn-ghost-xs" type="button">清空</button>
+          </div>
+          <textarea id="inputText" rows="2" placeholder="輸入你想顯示的跑馬燈文字，例如：今天也要全力應援！"></textarea>
+
+          <div class="sub-block">
+            <div class="sub-label">快速插入應援圖案（支援霓虹發光）</div>
+            <div id="iconPalette" class="icon-palette"></div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-label">快速插入 Emoji</div>
+            <div id="emojiPalette" class="emoji-palette"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">捲動速度與方向</span>
+            <span id="speedValue" class="value-badge">140 px/s</span>
+          </div>
+          <input id="rangeSpeed" type="range" min="0" max="500" step="5" value="140" />
+          <div class="speed-presets">
+            <button class="chip-btn" data-speed="0" type="button">靜止</button>
+            <button class="chip-btn" data-speed="70" type="button">慢速</button>
+            <button class="chip-btn" data-speed="140" type="button">標準</button>
+            <button class="chip-btn" data-speed="240" type="button">快速</button>
+            <button class="chip-btn" data-speed="380" type="button">極速</button>
+          </div>
+
+          <div class="field-row mt-14">
+            <span class="field-label">滾動方向</span>
+            <div class="segmented" id="dirGroup">
+              <button type="button" data-dir="left" class="seg-btn active">← 向左</button>
+              <button type="button" data-dir="right" class="seg-btn">向右 →</button>
+              <button type="button" data-dir="static" class="seg-btn">置中靜止</button>
+            </div>
+          </div>
+
+          <div class="field-row mt-12">
+            <span class="field-label">文字重複間距</span>
+            <span id="gapValue" class="value-badge">120 px</span>
+          </div>
+          <input id="rangeGap" type="range" min="40" max="400" step="10" value="120" />
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">自訂圖片／貼圖圖案</span>
+            <button id="btnRemoveSticker" class="btn-ghost-xs hidden" type="button">移除圖片</button>
+          </div>
+          <p class="hint-text">可從手機相簿選擇 PNG / JPG / GIF 圖片，與文字一起在跑馬燈中捲動。</p>
+          <div class="row-actions">
+            <label class="btn-secondary file-btn">
+              <span>🖼️ 選擇圖片／貼圖</span>
+              <input id="inputStickerFile" type="file" accept="image/*" hidden />
+            </label>
+            <select id="selectStickerPos" class="select-input" aria-label="貼圖位置">
+              <option value="both">文字前後都加</option>
+              <option value="before">加在文字前面</option>
+              <option value="after">加在文字後面</option>
+            </select>
+          </div>
+          <div id="stickerPreviewRow" class="sticker-preview-row hidden">
+            <img id="stickerThumb" alt="自訂貼圖預覽" />
+            <div class="sticker-size-wrap">
+              <div class="field-row">
+                <span class="field-label">圖片比例</span>
+                <span id="stickerScaleValue" class="value-badge">100%</span>
+              </div>
+              <input id="rangeStickerScale" type="range" min="50" max="180" step="5" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">常用應援範本</span>
+            <button id="btnSavePreset" class="btn-outline-xs" type="button">+ 儲存目前樣式</button>
+          </div>
+          <div id="presetList" class="preset-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 外觀與霓虹 -->
+      <section id="tab-style" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">背景色</span>
+          </div>
+          <div class="bg-selector">
+            <button type="button" class="bg-card active" data-bg="#000000">
+              <span class="swatch swatch-black"></span>
+              <span>純黑背景</span>
+            </button>
+            <button type="button" class="bg-card" data-bg="#ffffff">
+              <span class="swatch swatch-white"></span>
+              <span>純白背景</span>
+            </button>
+            <label class="bg-card custom-color-card">
+              <input id="inputBgColor" type="color" value="#000000" />
+              <span>自訂顏色</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">字體大小與文字外觀</span>
+            <span id="fontSizeValue" class="value-badge">96 px</span>
+          </div>
+          <input id="rangeFontSize" type="range" min="36" max="280" step="2" value="96" />
+
+          <div class="toggle-row mt-12">
+            <div>
+              <div class="field-label">全螢幕自動滿版字體</div>
+              <div class="hint-text-sm">進入全螢幕時依螢幕高度自動放大字體</div>
+            </div>
+            <label class="switch">
+              <input id="toggleAutoFit" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="sub-block mt-14">
+            <div class="field-row">
+              <span class="field-label">文字顏色</span>
+              <input id="inputTextColor" type="color" value="#00f5ff" class="color-pill" />
+            </div>
+            <div id="textColorSwatches" class="color-swatches"></div>
+          </div>
+
+          <div class="toggle-row mt-14">
+            <div>
+              <div class="field-label">文字粗細加粗</div>
+            </div>
+            <label class="switch">
+              <input id="toggleBold" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row mt-12">
+            <div>
+              <div class="field-label">文字外框描邊</div>
+              <div class="hint-text-sm">白底或亮底背景時讓文字更清晰立體</div>
+            </div>
+            <label class="switch">
+              <input id="toggleStroke" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div id="strokeColorRow" class="field-row mt-10 hidden">
+            <span class="field-label">描邊顏色</span>
+            <input id="inputStrokeColor" type="color" value="#111111" class="color-pill" />
+          </div>
+        </div>
+
+        <div class="card neon-card">
+          <div class="card-header">
+            <span class="card-title">✨ 霓虹發光特效</span>
+            <label class="switch">
+              <input id="toggleNeon" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div id="neonControls">
+            <div class="field-row mt-10">
+              <span class="field-label">發光強度</span>
+              <span id="neonIntensityValue" class="value-badge">80%</span>
+            </div>
+            <input id="rangeNeonIntensity" type="range" min="15" max="150" step="5" value="80" />
+
+            <div class="toggle-row mt-12">
+              <div>
+                <div class="field-label">發光色跟隨文字顏色</div>
+                <div class="hint-text-sm">關閉後可做出「白字＋霓虹彩光」效果</div>
+              </div>
+              <label class="switch">
+                <input id="toggleNeonSync" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div id="neonColorBlock" class="sub-block mt-10">
+              <div class="field-row">
+                <span class="field-label">霓虹光暈顏色</span>
+                <input id="inputNeonColor" type="color" value="#ff2bd6" class="color-pill" />
+              </div>
+              <div id="neonColorSwatches" class="color-swatches"></div>
+            </div>
+
+            <div class="sub-block mt-14">
+              <div class="field-label mb-8">動態發光模式</div>
+              <div class="chip-grid" id="effectGroup">
+                <button type="button" class="chip-btn active" data-effect="steady">常亮霓虹</button>
+                <button type="button" class="chip-btn" data-effect="breathe">呼吸脈動</button>
+                <button type="button" class="chip-btn" data-effect="flicker">霓虹閃爍</button>
+                <button type="button" class="chip-btn" data-effect="rainbow">彩虹流光</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="field-label">LED 點陣燈板質感</div>
+              <div class="hint-text-sm">疊加演唱會 LED 燈珠網格效果</div>
+            </div>
+            <label class="switch">
+              <input id="toggleLedMatrix" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row mt-12">
+            <div>
+              <div class="field-label">水平鏡像翻轉</div>
+              <div class="hint-text-sm">適合車窗投影或對鏡自拍使用</div>
+            </div>
+            <label class="switch">
+              <input id="toggleMirror" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 字體管理 -->
+      <section id="tab-fonts" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">目前選用字體</span>
+            <span id="currentFontName" class="value-badge">系統黑體</span>
+          </div>
+          <div id="builtinFontGrid" class="font-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">從本機匯入字體檔</span>
+          </div>
+          <p class="hint-text">支援 <code>.ttf</code>、<code>.otf</code>、<code>.woff</code>、<code>.woff2</code>。匯入後會自動儲存在手機瀏覽器本機資料庫（IndexedDB），下次開啟不必重傳，也可隨時重新匯出備份。</p>
+          <label class="btn-primary block-btn file-btn">
+            <span>📁 選擇字體檔案匯入</span>
+            <input id="inputFontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden />
+          </label>
+          <div id="customFontList" class="custom-font-list mt-12"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">線上匯入 Google Fonts / 字體網址</span>
+          </div>
+          <p class="hint-text">輸入 Google Fonts 字體名稱（如 <code>Noto Sans TC</code>、<code>Bungee</code>）或貼上遠端 CSS / 字體檔案連結：</p>
+          <div class="inline-form">
+            <input id="inputWebFont" type="text" placeholder="例如：Noto Serif TC 或 https://..." />
+            <button id="btnAddWebFont" class="btn-secondary" type="button">匯入</button>
+          </div>
+          <div class="sub-block mt-12">
+            <div class="sub-label">一鍵載入推薦網路字體（需網路）</div>
+            <div id="googleFontPresets" class="chip-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 常亮與匯出 -->
+      <section id="tab-export" class="tab-panel" role="tabpanel">
+        <div class="card wake-card">
+          <div class="card-header">
+            <span class="card-title">🔋 設定時間防休眠常亮</span>
+            <span id="wakeStatusText" class="value-badge">未啟用</span>
+          </div>
+          <p class="hint-text">舉著手機當跑馬燈時防止螢幕自動變暗鎖定。時間一到會自動解除常亮以節省電量（支援 iOS Safari 16.4+ 與 Android Chrome，並內建舊版備援）。</p>
+
+          <div class="chip-grid mt-10" id="wakeDurationGroup">
+            <button type="button" class="chip-btn active" data-minutes="0">關閉</button>
+            <button type="button" class="chip-btn" data-minutes="5">5 分鐘</button>
+            <button type="button" class="chip-btn" data-minutes="15">15 分鐘</button>
+            <button type="button" class="chip-btn" data-minutes="30">30 分鐘</button>
+            <button type="button" class="chip-btn" data-minutes="60">60 分鐘</button>
+            <button type="button" class="chip-btn" data-minutes="-1">持續常亮</button>
+          </div>
+
+          <div class="inline-form mt-12">
+            <input id="inputCustomWakeMinutes" type="number" min="1" max="480" placeholder="自訂分鐘數（1～480）" />
+            <button id="btnStartCustomWake" class="btn-secondary" type="button">啟動倒數</button>
+          </div>
+
+          <div id="wakeTimerBox" class="wake-timer-box hidden">
+            <div class="wake-timer-left">
+              <span class="wake-pulse-dot"></span>
+              <div>
+                <div class="wake-timer-label">螢幕常亮保護中</div>
+                <div id="wakeCountdown" class="wake-countdown">15:00</div>
+              </div>
+            </div>
+            <button id="btnStopWake" class="btn-outline-xs" type="button">立即解除</button>
+          </div>
+
+          <div class="toggle-row mt-14">
+            <div>
+              <div class="field-label">進入全螢幕時自動開啟常亮</div>
+              <div class="hint-text-sm">若目前未開啟，全螢幕播放時自動啟動 15 分鐘常亮</div>
+            </div>
+            <label class="switch">
+              <input id="toggleAutoWake" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row mt-12">
+            <div>
+              <div class="field-label">iPhone 全螢幕強制橫向 90°</div>
+              <div class="hint-text-sm">即使手機開啟「直向鎖定」，也能橫著全螢幕舉牌</div>
+            </div>
+            <label class="switch">
+              <input id="toggleForceLandscape" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📤 匯出跑馬燈設定與分享</span>
+          </div>
+          <div class="toggle-row mb-12">
+            <div>
+              <div class="field-label">匯出 JSON 時打包自訂字體與圖片</div>
+              <div class="hint-text-sm">勾選後換手機或傳給朋友時，連自訂字體也能完整還原</div>
+            </div>
+            <label class="switch">
+              <input id="toggleBundleAssets" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="action-grid">
+            <button id="btnExportJson" class="btn-secondary" type="button">💾 匯出設定檔 (.json)</button>
+            <label class="btn-secondary file-btn">
+              <span>📂 匯入設定檔 (.json)</span>
+              <input id="inputImportJson" type="file" accept=".json,application/json" hidden />
+            </label>
+            <button id="btnCopyShareUrl" class="btn-secondary" type="button">🔗 複製分享連結</button>
+            <button id="btnResetDefaults" class="btn-ghost" type="button">↺ 恢復預設值</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🎬 匯出圖片或動態跑馬燈影片</span>
+          </div>
+          <p class="hint-text">直接將目前的背景、自訂字體、圖案與霓虹發光特效渲染為高畫質圖檔或影片，方便傳到 LINE、IG 或留念。</p>
+          <div class="field-row mt-10">
+            <span class="field-label">錄影秒數</span>
+            <div class="segmented" id="recordDurationGroup">
+              <button type="button" class="seg-btn active" data-sec="5">5 秒</button>
+              <button type="button" class="seg-btn" data-sec="10">10 秒</button>
+              <button type="button" class="seg-btn" data-sec="15">15 秒</button>
+            </div>
+          </div>
+          <div class="action-grid mt-12">
+            <button id="btnExportPng" class="btn-secondary" type="button">🖼️ 匯出靜態圖片 (PNG)</button>
+            <button id="btnExportVideo" class="btn-primary" type="button">🎥 錄製匯出影片</button>
+          </div>
+          <div id="exportProgressWrap" class="progress-wrap hidden">
+            <div class="progress-bar"><div id="exportProgressBar" class="progress-fill"></div></div>
+            <span id="exportProgressText" class="hint-text-sm">正在錄製...</span>
+          </div>
+        </div>
+
+        <div class="card info-card">
+          <div class="card-title mb-8">📱 安裝到手機主畫面（免上架）</div>
+          <ul class="tips-list">
+            <li><strong>iPhone (Safari)</strong>：點底部「分享」按鈕 → 選「加入主畫面」，即可全螢幕獨立開啟並離線使用。</li>
+            <li><strong>Android (Chrome)</strong>：點右上角選單 → 選「安裝應用程式」或「加到主畫面」。</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 全螢幕沉浸播放層 -->
+  <div id="fullscreenStage" class="marquee-stage fullscreen-stage hidden" role="dialog" aria-modal="true" aria-label="全螢幕跑馬燈播放">
+    <div id="fsRotator" class="fs-rotator">
+      <div class="led-overlay" aria-hidden="true"></div>
+      <div class="marquee-viewport">
+        <div id="fsTrack" class="marquee-track"></div>
+      </div>
+      <div id="fsHud" class="fs-hud">
+        <div class="fs-hud-group">
+          <button id="btnFsPlayPause" class="fs-btn" type="button">⏸ 暫停</button>
+          <button id="btnFsSlower" class="fs-btn" type="button">－ 減速</button>
+          <button id="btnFsFaster" class="fs-btn" type="button">＋ 加速</button>
+          <button id="btnFsRotate" class="fs-btn" type="button">⟳ 旋轉方向</button>
+        </div>
+        <div class="fs-hud-group">
+          <span id="fsWakePill" class="fs-pill">🔋 常亮：關</span>
+          <button id="btnFsExit" class="fs-btn fs-btn-exit" type="button">✕ 結束全螢幕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息提示 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
