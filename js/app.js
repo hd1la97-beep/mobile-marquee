@@ -609,8 +609,15 @@ function populateTrack(stageEl, trackEl, isFull) {
     return;
   }
 
-  const unitWidth = Math.max(60, first.getBoundingClientRect().width);
-  const stageWidth = Math.max(stageEl.getBoundingClientRect().width, window.innerWidth, window.innerHeight);
+  const rotated = isFull && stageEl.classList.contains('force-rotated');
+  const rect = first.getBoundingClientRect();
+  const measuredWidth = rotated ? rect.height : rect.width;
+  const unitWidth = Math.max(60, measuredWidth > 0 ? measuredWidth : first.offsetWidth);
+  const stageWidth = Math.max(
+    rotated ? stageEl.getBoundingClientRect().height : stageEl.getBoundingClientRect().width,
+    window.innerWidth,
+    window.innerHeight
+  );
   const copies = Math.min(18, Math.max(3, Math.ceil((stageWidth * 2) / unitWidth) + 1));
 
   for (let i = 1; i < copies; i++) {
@@ -619,6 +626,13 @@ function populateTrack(stageEl, trackEl, isFull) {
 
   trackEl.dataset.unitWidth = String(unitWidth);
   applyStageStyles(stageEl, trackEl, isFull);
+
+  // 避免重新量測後位移超出單循環長度導致畫面跳動
+  if (isFull) {
+    fsPos = ((fsPos % unitWidth) + unitWidth) % unitWidth - unitWidth;
+  } else {
+    previewPos = ((previewPos % unitWidth) + unitWidth) % unitWidth - unitWidth;
+  }
 }
 
 function rebuildMarqueeStages() {
@@ -1147,6 +1161,15 @@ function bindEvents() {
     if (isFullscreen) syncFullscreenRotation();
     else rebuildMarqueeStages();
   });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      if (isFullscreen) syncFullscreenRotation();
+      else rebuildMarqueeStages();
+    }, 180);
+  });
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', () => rebuildMarqueeStages());
+  }
 
   // 內容與速度
   els.inputText.addEventListener('input', () => updateState({ text: els.inputText.value }));
